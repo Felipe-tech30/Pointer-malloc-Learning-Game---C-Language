@@ -1,0 +1,413 @@
+#include "raylib.h"
+
+typedef enum
+{
+    MENU,
+    OPTIONS,
+    INSTRUCTIONS,
+    GAME,
+    GAMEOVER
+    
+} GameScreen;
+
+int main(void)
+{
+    const int screenWidth = 1280;
+    const int screenHeight = 720;
+
+    InitWindow(screenWidth, screenHeight, "Jogo com Menu e HUD");
+    InitAudioDevice();
+    SetTargetFPS(120);
+
+    GameScreen currentScreen = MENU;
+
+    // Controles padrão
+    int keyUp = KEY_W;
+    int keyDown = KEY_S;
+    int keyLeft = KEY_A;
+    int keyRight = KEY_D;
+
+    bool waitingForKey = false;
+    int controlToChange = 0;
+
+    // Jogador
+    Rectangle player = {100, 100, 50, 50};
+
+    int life = 100;
+    float stamina = 100.0f;
+    
+    //Submenus de opções
+    float volumeP = 0.5f;
+    bool audioMenu = false;
+    bool controlsMenu = false;
+    
+    
+  
+    while (!WindowShouldClose())
+    {
+        //-----------------------------------
+        // MENU
+        //-----------------------------------
+        if (currentScreen == MENU)
+        {
+            if (IsKeyPressed(KEY_ONE))
+                currentScreen = GAME;
+
+            if (IsKeyPressed(KEY_TWO))
+                currentScreen = OPTIONS;
+
+            if (IsKeyPressed(KEY_THREE))
+                currentScreen = INSTRUCTIONS;
+
+            if (IsKeyPressed(KEY_FOUR) || IsKeyPressed(KEY_ESCAPE))
+                break;
+        }
+
+        //-----------------------------------
+        // OPÇÕES
+        //-----------------------------------
+        else if (currentScreen == OPTIONS)
+        {
+            if (!controlsMenu && !audioMenu)
+            {
+                if (IsKeyPressed(KEY_ONE))
+                {
+                    controlsMenu = true;
+                }
+                if (IsKeyPressed(KEY_TWO))
+                {
+                    audioMenu = true;
+                }
+                if (IsKeyPressed(KEY_V))
+                {
+                    currentScreen = MENU;
+                }
+            }
+        
+        //-------------------------------------
+        // Menu de controles
+        //-------------------------------------
+        
+        else if (controlsMenu)
+        {
+            if(!waitingForKey)
+            {
+                if(IsKeyPressed(KEY_ONE))
+                {
+                    controlToChange = 1;
+                    waitingForKey = true;
+                }
+                if (IsKeyPressed(KEY_TWO))
+                {
+                    controlToChange = 2;
+                    waitingForKey = true;
+                }
+                if (IsKeyPressed(KEY_THREE))
+                {
+                    controlToChange = 3;
+                    waitingForKey = true;
+                }
+                if (IsKeyPressed(KEY_FOUR))
+                {
+                    controlToChange = 4;
+                    waitingForKey = true;
+                }
+                if (IsKeyPressed(KEY_V))
+                {
+                    controlsMenu = false;
+                    currentScreen = OPTIONS;
+                }
+            }
+          else
+            {
+                int pressedKey = GetKeyPressed();
+
+                if (pressedKey != 0)
+                {
+                    switch(controlToChange)
+                    {
+                        case 1: keyUp = pressedKey; break;
+                        case 2: keyDown = pressedKey; break;
+                        case 3: keyLeft = pressedKey; break;
+                        case 4: keyRight = pressedKey; break;
+                    }
+
+                    waitingForKey = false;
+                }
+            }
+        }
+          
+            if (audioMenu)
+            {
+        
+                if(IsKeyPressed(KEY_LEFT)){
+                volumeP -= 0.1f;
+                }
+            
+                if (IsKeyPressed(KEY_RIGHT)){
+                volumeP += 0.1f;
+            }
+            
+                if (volumeP < 0.0f)
+                { 
+                volumeP = 0.0f; //evitando que o audio tenha um valor negativo.
+                }
+            
+                if (volumeP > 1.0f)
+                {
+                volumeP = 1.0f; //definindo o valor máximo do áudio como 1.0.
+                }
+                
+            
+                SetMasterVolume(volumeP);
+            
+                if (IsKeyPressed (KEY_V))
+                {
+                audioMenu = false;
+                currentScreen = OPTIONS;
+                }
+            }
+        }
+            
+        
+  
+        
+
+        //-----------------------------------
+        // INSTRUÇÕES
+        //-----------------------------------
+        else if (currentScreen == INSTRUCTIONS)
+        {
+            if (IsKeyPressed(KEY_V))
+                currentScreen = MENU;
+        }
+
+        //-----------------------------------
+        // JOGO
+        //-----------------------------------
+        else if (currentScreen == GAME)
+        {
+            float speed = 4.0f;
+
+
+            // Sprint
+            if (IsKeyDown(KEY_LEFT_SHIFT) && stamina > 0)
+            {
+                speed = 8.0f;
+                stamina -= 0.4f;
+            }
+            else
+            {
+                stamina += 0.2f;
+            }
+            
+            if (stamina <= 0)
+            {
+                speed = 4.0f;
+            }
+            
+            if(IsKeyDown(keyUp))
+            {
+                player.y -= speed;
+            }
+            if(IsKeyDown(keyDown))
+            {
+                player.y += speed;
+            }
+            if(IsKeyDown(keyLeft))
+            {
+                player.x -= speed;
+            }
+            if(IsKeyDown(keyRight))
+            {
+                player.x += speed;
+            }
+
+            if (stamina > 100)
+                stamina = 100;
+
+            if (stamina < 0)
+                stamina = 0;
+
+            // Ativar Game Over
+            if (IsKeyPressed(KEY_G))
+            {
+                currentScreen = GAMEOVER;
+            }
+
+            // Voltar ao menu
+            if (IsKeyPressed(KEY_V))
+            {
+                currentScreen = MENU;
+            }
+        }
+
+        //-----------------------------------
+        // GAME OVER
+        //-----------------------------------
+        else if (currentScreen == GAMEOVER)
+        {
+            if (IsKeyPressed(KEY_R))
+            {
+                player.x = 100;
+                player.y = 100;
+
+                life = 100;
+                stamina = 100;
+
+                currentScreen = GAME;
+            }
+
+            if (IsKeyPressed(KEY_ESCAPE))
+            {
+                break;
+            }
+            if (IsKeyPressed(KEY_V))
+                currentScreen = MENU;
+        }
+
+        //-----------------------------------
+        // DESENHO
+        //-----------------------------------
+        BeginDrawing();
+
+        ClearBackground(RAYWHITE);
+
+        //-----------------------------------
+        // MENU
+        //-----------------------------------
+        if (currentScreen == MENU)
+        {
+            DrawText("MENU PRINCIPAL", 450, 80, 40, BLACK);
+
+            DrawText("1 - JOGAR", 500, 180, 30, DARKGREEN);
+
+            DrawText("2 - OPÇÕES", 500, 250, 30, DARKBLUE);
+
+            DrawText("3 - INSTRUÇÕES", 500, 320, 30, ORANGE);
+
+            DrawText("4 - SAIR", 500, 390, 30, RED);
+
+            DrawText("ESC tambem fecha o jogo", 430, 500, 20, GRAY);
+        }
+
+        //-----------------------------------
+        // OPÇÕES
+        //-----------------------------------
+        else if (currentScreen == OPTIONS)
+        {
+            if (!controlsMenu && !audioMenu)
+            {
+            DrawText("OPCOES", 520, 60, 40, DARKBLUE);
+
+            DrawText("1 - Controles", 350, 170, 25, BLACK);
+            DrawText("2 - Áudio", 350, 220, 25, BLACK);
+            DrawText("V - Voltar ao Menu Principal", 350, 430, 25, RED);
+            }
+            else if (controlsMenu)
+            {
+                DrawText("Configurações de Keybind", 350, 60, 40, GRAY);
+                DrawText("Aperte 1 para alterar MOVER PARA CIMA", 350, 180, 25, BLACK);
+                DrawText("Aperte 2 para alterar MOVER PARA BAIXO", 350, 240, 25, BLACK);
+                DrawText("Aperte 3 para alterar MOVER PARA ESQUERDA", 350, 300, 25, BLACK);
+                DrawText("Aperte 4 para alterar MOVER PARA DIREITA", 350, 360, 25, BLACK);
+            
+                if (waitingForKey)
+                {
+                    DrawText("PRESSIONE UMA TECLA...", 380, 470, 30, RED);
+                }
+            
+                DrawText("V - VOLTAR AO MENU", 500, 600, 25, RED);
+            }
+            else if (audioMenu)
+            {
+                DrawText("Configuração de Áudio", 350, 60, 40, GRAY);
+                DrawText("Use as setas ESQUERDA e DIREITA para alterar o volume",200, 180,30, BLACK);
+                DrawRectangle(300, 350, 500, 40, LIGHTGRAY);
+                DrawRectangle(300, 350, (int)(500 * volumeP), 40, GREEN);
+                DrawText(TextFormat("Volume: %.0f%%", volumeP * 100), 450, 420, 30, BLACK);
+            
+                DrawText("V - VOLTAR", 500, 600, 25, RED);
+            }
+        }
+         
+        //-----------------------------------
+        // INSTRUÇÕES
+        //-----------------------------------
+        else if (currentScreen == INSTRUCTIONS)
+        {
+            DrawText("INSTRUCOES", 470, 70, 40, ORANGE);
+
+            DrawText("- Movimente o personagem usando WASD", 150, 180, 25, BLACK);
+            DrawText("Caso queira, troque os controles de movimento na aba OPÇÕES", 170, 210, 15, GRAY);
+
+            DrawText("- SHIFT = correr", 150, 240, 25, BLACK);
+
+            DrawText("- G = ativar tela de GAME OVER", 150, 300, 25, BLACK);
+
+            DrawText("- V = voltar ao menu", 150, 360, 25, BLACK);
+
+            DrawText("Pressione V para voltar", 380, 550, 25, RED);
+        }
+
+        //-----------------------------------
+        // JOGO
+        //-----------------------------------
+        else if (currentScreen == GAME)
+        {
+            DrawRectangleRec(player, BLUE);
+
+            // HUD
+            DrawText(TextFormat("Vida: %d", life), 20, 20, 25, RED);
+
+            DrawFPS(20, 60);
+
+            DrawText("Stamina", 20, 100, 20, BLACK);
+
+            DrawRectangle(20, 130, 200, 20, LIGHTGRAY);
+            DrawRectangle(20, 130, (int)(stamina * 2), 20, GREEN);
+
+            // Informação canto superior direito
+            DrawText("Pressione G para GAME OVER", screenWidth - 330, 20, 20, MAROON);
+            DrawText("Pressione V para voltar ao Menu", screenWidth - 350, 60, 20, BLUE);
+                   
+        }
+
+        //-----------------------------------
+        // GAME OVER
+        //-----------------------------------
+        else if (currentScreen == GAMEOVER)
+        {
+            DrawText("GAME OVER",
+                     screenWidth/2 - 170,
+                     200,
+                     60,
+                     RED);
+
+            DrawText("R - TENTAR NOVAMENTE",
+                     screenWidth/2 - 180,
+                     330,
+                     30,
+                     DARKGREEN);
+
+            DrawText("ESC - SAIR",
+                     screenWidth/2 - 110,
+                     390,
+                     30,
+                     MAROON);
+            DrawText("V - VOLTAR AO MENU",
+                     screenWidth/2 - 180,
+                     450,
+                     30,
+                     DARKBLUE);
+        }
+
+        EndDrawing();
+    }
+    
+    CloseAudioDevice();
+    
+    CloseWindow();
+
+    return 0;
+}
